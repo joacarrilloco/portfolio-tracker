@@ -1,0 +1,26 @@
+{
+  "name": "portfolio-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-currency portfolio tracker with Canadian tax logic, running on Azure Static Web Apps",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build:web": "vite build",
+    "build:api": "esbuild api/src/index.ts --bundle --platform=node --target=node22 --format=cjs --external:@azure/functions-core --outfile=api/dist/index.cjs",
+    "build": "npm run build:web && npm run build:api"
+  },
+  "devDependencies": {
+    "@azure/functions": "^4.17.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
