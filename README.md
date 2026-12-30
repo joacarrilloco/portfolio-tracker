@@ -2,7 +2,7 @@
 
 A multi-currency portfolio tracker that answers three questions: what do I own, how well is it really doing, and what will I owe in tax? It is built for Azure Static Web Apps.
 
-**This is a demo version of a personal app I use to track my own investments.** The investor and every transaction shown here are invented.
+**This is the public demo of an app I use privately.** The investor and every transaction shown here are invented.
 
 ![Portfolio view](docs/screenshot.png)
 
