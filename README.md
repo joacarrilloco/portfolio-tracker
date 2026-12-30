@@ -1,10 +1,12 @@
 # Portfolio tracker
 
-A multi-currency portfolio tracker that answers three questions: what do I own, how well is it really doing, and what will I owe in tax? It runs on Azure Static Web Apps.
+A multi-currency portfolio tracker that answers three questions: what do I own, how well is it really doing, and what will I owe in tax? It is built for Azure Static Web Apps.
+
+**This is a demo version of a personal app I use to track my own investments.** The investor and every transaction shown here are invented.
 
 ![Portfolio view](docs/screenshot.png)
 
-This is the public demo of an app I use privately. The investor and every transaction are invented. Market prices are real, from Yahoo Finance, and exchange and interest rates come from the [Bank of Canada](https://www.bankofcanada.ca/valet/docs).
+Market prices are real, from Yahoo Finance, and exchange and interest rates come from the [Bank of Canada](https://www.bankofcanada.ca/valet/docs).
 
 ## What it does
 
@@ -41,24 +43,3 @@ flowchart LR
 - **Fair benchmarks.** The portfolio's dividends count as return, so the benchmark's are reinvested too.
 - **No UI framework or chart library.** The whole app is about 13 KB of compressed JavaScript.
 - **Transactions are the only source of truth.** Balances, costs and gains are always derived, so they cannot drift apart.
-
-## Run it
-
-Needs Node 22 or later.
-
-```bash
-npm install
-npm run dev        # the API runs inside the dev server
-npm test
-npm run typecheck
-npm run build
-```
-
-## Deploy it
-
-```bash
-az group create --name rg-portfolio-tracker-demo --location eastus2
-az deployment group create --resource-group rg-portfolio-tracker-demo --template-file infra/main.bicep
-```
-
-Then save the app's deployment token as the GitHub secret `AZURE_STATIC_WEB_APPS_API_TOKEN` and set the repository variable `DEPLOY` to `true`. Every push to `main` that passes the checks is deployed.
