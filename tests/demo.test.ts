@@ -1,20 +1,30 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createSnapshotService } from '../api/src/snapshot.ts';
-import { parseQuotes, parseRates } from '../api/src/sources.ts';
+import { createSnapshotService, parseRates } from '../api/src/snapshot.ts';
 import { balances } from '../src/core/ledger.ts';
 import { PriceBook } from '../src/core/prices.ts';
 import { taxReport } from '../src/core/tax.ts';
 import { DEMO_ASSETS } from '../src/demo/market.ts';
 import { buildSnapshot } from '../src/demo/snapshot.ts';
-import { fakeQuotes, fakeRates } from './fake-market.ts';
 
 const END = '2026-12-29';
-const quotes = fakeQuotes(END), full = buildSnapshot(END, quotes, fakeRates);
+const observations = [
+  { d: '2022-12-30', FXUSDCAD: { v: '1.30' }, V39079: { v: '4.25' } },
+  { d: '2023-01-03', FXUSDCAD: { v: '1.40' } },
+];
+const rates = parseRates({ observations }), full = buildSnapshot(END, rates);
 
-describe('demo portfolio', () => {
+describe('demo data', () => {
   it.each(['2025-06-30', '2025-06-17', '2025-12-11'])('keeps ids and history when days are added after %s', date => {
-    const later = new Map(full.portfolio.transactions.map(t => [t.id, t]));
-    for (const t of buildSnapshot(date, quotes, fakeRates).portfolio.transactions) expect(later.get(t.id)).toEqual(t);
+    const earlier = buildSnapshot(date, rates), later = new Map(full.portfolio.transactions.map(t => [t.id, t]));
+    for (const [id, closes] of Object.entries(earlier.market.closes)) expect(full.market.closes[id]!.slice(0, closes.length)).toEqual(closes);
+    for (const t of earlier.portfolio.transactions) expect(later.get(t.id)).toEqual(t);
+  });
+
+  it('has a price every day for every asset', () => {
+    for (const a of DEMO_ASSETS) if (a.kind !== 'cash') {
+      expect(full.market.closes[a.id]).toHaveLength(full.market.days);
+      expect(full.market.closes[a.id]!.every(p => p > 0)).toBe(true);
+    }
   });
 
   it('never spends money or sells assets it does not have', () => {
@@ -34,63 +44,42 @@ describe('demo portfolio', () => {
     expect(new Set(transactions.map(t => t.id)).size).toBe(transactions.length);
     for (const t of transactions) for (const leg of [t.from, t.to]) if (leg) expect(known.has(leg.account)).toBe(true);
   });
-});
 
-describe('market data', () => {
-  it('carries values over days without one, starting from the last one before the demo', () => {
-    const { market } = buildSnapshot('2023-01-05', quotes, fakeRates);
+  it('carries official rates over days without one, starting before the demo does', () => {
+    const { market } = buildSnapshot('2023-01-05', rates);
     expect(market.usdcad).toEqual([1.3, 1.3, 1.4, 1.4, 1.4]);
     expect(market.policyRate).toEqual([4.25, 4.25, 4.25, 4.25, 4.25]);
-  });
-
-  it('refuses to invent prices that are missing', () => {
-    expect(() => buildSnapshot(END, { ...quotes, VOO: { closes: new Map(), dividends: [] } }, fakeRates)).toThrow(/VOO/);
-  });
-
-  const chart = { chart: { result: [{
-    meta: { currency: 'USD', gmtoffset: -18000 }, timestamp: [1672756200, 1672842600],
-    indicators: { quote: [{ close: [350, null] }] }, events: { dividends: { a: { date: 1672842600, amount: 1.5 } } },
-  }] } } as Parameters<typeof parseQuotes>[0];
-  it('reads quotes by exchange date and skips gaps', () => {
-    expect(parseQuotes(chart, 'USD')).toEqual({ closes: new Map([['2023-01-03', 350]]), dividends: [{ date: '2023-01-04', amount: 1.5 }] });
-  });
-  it('rejects quotes in an unexpected currency', () => expect(() => parseQuotes(chart, 'CAD')).toThrow(/CAD/));
-  it('reads Bank of Canada observations', () => {
-    expect(parseRates({ observations: [{ d: '2023-01-03', FXUSDCAD: { v: '1.36' } }] })).toEqual([{ date: '2023-01-03', usdcad: 1.36, policyRate: undefined }]);
   });
 });
 
 describe('snapshot service', () => {
-  const upstream = () => vi.fn<typeof fetch>(async input => {
-    const url = new URL(String(input));
-    if (url.hostname === 'www.bankofcanada.ca') return Response.json({ observations: [{ d: '2022-12-30', FXUSDCAD: { v: '1.3' }, V39079: { v: '4.25' } }] });
-    const symbol = url.pathname.split('/').at(-1)!, currency = symbol.endsWith('.TO') ? 'CAD' : 'USD';
-    return Response.json({ chart: { result: [{ meta: { currency }, timestamp: [1672410600], indicators: { quote: [{ close: [100] }] } }] } });
-  });
-  const requests = DEMO_ASSETS.filter(a => a.kind !== 'cash').length + 1;
+  const upstream = () => vi.fn<typeof fetch>(async () => Response.json({ observations }));
 
   it('asks upstream once for many visitors, then again after an hour', async () => {
     let time = '2023-02-01T17:00:00Z';
     const fetcher = upstream(), service = createSnapshotService(fetcher, () => new Date(time));
     await Promise.all([service(), service(), service()]);
     await service();
-    expect(fetcher).toHaveBeenCalledTimes(requests);
+    expect(fetcher).toHaveBeenCalledTimes(1);
     time = '2023-02-01T18:00:01Z';
     await service();
-    expect(fetcher).toHaveBeenCalledTimes(2 * requests);
+    expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
-  it('serves the last good snapshot during an outage', async () => {
+  it('keeps the last good rates during an outage', async () => {
     let time = '2023-02-01T12:00:00Z';
-    const fetcher = upstream(), warn = vi.fn(), service = createSnapshotService(fetcher, () => new Date(time), warn);
-    const good = await service();
+    const fetcher = upstream(), service = createSnapshotService(fetcher, () => new Date(time));
+    await service();
     time = '2023-02-01T18:00:00Z';
     fetcher.mockRejectedValue(new Error('offline'));
-    expect(await service()).toBe(good);
-    expect(warn).toHaveBeenCalledOnce();
+    const { market } = JSON.parse(await service());
+    expect(market.liveRates).toBe(true);
+    expect(market.usdcad.at(-1)).toBe(1.4);
   });
 
-  it('fails openly when there has never been any data', async () => {
-    await expect(createSnapshotService(async () => new Response('', { status: 429 }))()).rejects.toThrow(/429/);
+  it.each([['an error', new Response('', { status: 500 })], ['nonsense', Response.json({ observations: [] })]])('still works, and says so, when the first answer is %s', async (_, response) => {
+    const warn = vi.fn(), service = createSnapshotService(async () => response, () => new Date('2023-02-01T12:00:00Z'), warn);
+    expect(JSON.parse(await service()).market.liveRates).toBe(false);
+    expect(warn).toHaveBeenCalledOnce();
   });
 });

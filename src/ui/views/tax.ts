@@ -15,7 +15,7 @@ export function taxView(store: Store): HTMLElement {
   const net = sum(d => d.gain), denied = sum(d => d.denied);
 
   const assets = [...new Set(report.entries.map(e => e.asset))].sort();
-  if (!assets.includes(ledgerAsset)) ledgerAsset = assets.includes('NKE') ? 'NKE' : assets[0] ?? '';
+  if (!assets.includes(ledgerAsset)) ledgerAsset = assets.includes('RETAIL') ? 'RETAIL' : assets[0] ?? '';
   const entries = report.entries.filter(e => e.asset === ledgerAsset);
 
   const reason = (d: (typeof sales)[number]) => d.reason === 'superficial' ? h('span', { class: 'badge' }, '⚠ Superficial loss') : d.reason ? h('span', { class: 'badge' }, '⚠ Moved to registered account') : '';

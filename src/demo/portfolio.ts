@@ -18,7 +18,7 @@ const nextWeekday = (date: string): string => {
   return date;
 };
 
-/** Invests on behalf of an invented person, at real prices, from the start of the market data to its end. */
+/** Invests on behalf of an invented person, from the start of the market data to its end. */
 export function buildPortfolio(market: MarketData): Portfolio {
   const portfolio: Portfolio = { assets: DEMO_ASSETS, accounts: ACCOUNTS, transactions: [] };
   const txs = portfolio.transactions, prices = new PriceBook(market, DEMO_ASSETS), end = prices.end, used = new Map<string, number>();
@@ -43,26 +43,26 @@ export function buildPortfolio(market: MarketData): Portfolio {
   const sell = (date: string, account: string, asset: string, quantity: number, description: string): void =>
     add({ date, type: 'sell', description, from: { account, asset, quantity }, to: cash(account, worth(asset, quantity, date)) });
 
-  let nikeCost = 0;
-  const buyNike = (date: string, cad: number, description?: string): void => {
-    buy(date, 'brokerage', 'NKE', cad, description);
-    nikeCost += cad;
+  let retailCost = 0;
+  const buyRetail = (date: string, cad: number, description?: string): void => {
+    buy(date, 'brokerage', 'RETAIL', cad, description);
+    retailCost += cad;
   };
-  /** Sells every Nike share if that makes a loss, and returns the proceeds. */
-  const sellNikeAtLoss = (date: string, description: string): number => {
+  /** Sells every retail share if that makes a loss, and returns the proceeds. */
+  const sellRetailAtLoss = (date: string, description: string): number => {
     if (date > end) return 0;
-    const quantity = held(date, 'brokerage', 'NKE'), proceeds = worth('NKE', quantity, date);
-    if (quantity <= 0 || proceeds >= nikeCost) return 0;
-    sell(date, 'brokerage', 'NKE', quantity, description);
-    nikeCost = 0;
+    const quantity = held(date, 'brokerage', 'RETAIL'), proceeds = worth('RETAIL', quantity, date);
+    if (quantity <= 0 || proceeds >= retailCost) return 0;
+    sell(date, 'brokerage', 'RETAIL', quantity, description);
+    retailCost = 0;
     return proceeds;
   };
 
   contribute('2023-01-03', 'brokerage', 4000, 'First deposit');
-  buy('2023-01-04', 'brokerage', 'XIC', 2000);
-  buyNike('2023-01-04', 1000);
-  buy('2023-01-04', 'brokerage', 'AAPL', 700);
-  buy('2023-01-04', 'brokerage', 'NVDA', 300);
+  buy('2023-01-04', 'brokerage', 'CANADA', 2000);
+  buyRetail('2023-01-04', 1000);
+  buy('2023-01-04', 'brokerage', 'TECH', 700);
+  buy('2023-01-04', 'brokerage', 'CHIPS', 300);
 
   for (let y = +market.start.slice(0, 4); `${y}-01-01` <= end; y++) {
     for (let m = 1; m <= 12; m++) {
@@ -71,15 +71,15 @@ export function buildPortfolio(market: MarketData): Portfolio {
 
       const invest = nextWeekday(day(16));
       contribute(invest, 'tfsa', 550, 'TFSA contribution');
-      buy(invest, 'tfsa', 'VOO', 350);
-      buy(invest, 'tfsa', 'XEF', 200);
+      buy(invest, 'tfsa', 'US500', 350);
+      buy(invest, 'tfsa', 'WORLD', 200);
       contribute(invest, 'fhsa', 600, 'FHSA contribution');
-      buy(invest, 'fhsa', 'XIC', 350);
-      buy(invest, 'fhsa', 'ZAG', 250);
+      buy(invest, 'fhsa', 'CANADA', 350);
+      buy(invest, 'fhsa', 'BONDS', 250);
       contribute(invest, 'rrsp', 400, 'RRSP contribution');
-      buy(invest, 'rrsp', 'VOO', 400);
+      buy(invest, 'rrsp', 'US500', 400);
       contribute(invest, 'brokerage', 700, 'Monthly deposit');
-      buy(invest, 'brokerage', m % 3 === 0 ? 'FBTC' : m % 3 === 1 ? 'XIC' : 'AAPL', 700);
+      buy(invest, 'brokerage', m % 3 === 0 ? 'BTCFUND' : m % 3 === 1 ? 'CANADA' : 'TECH', 700);
       contribute(day(18), 'crypto', 150, 'Crypto deposit');
       buy(day(18), 'crypto', 'BTC', 150);
 
@@ -87,22 +87,22 @@ export function buildPortfolio(market: MarketData): Portfolio {
       if (m === 2 && y > 2023) {
         const date = nextWeekday(day(6));
         contribute(date, 'brokerage', 900, 'Extra deposit');
-        buyNike(date, 900);
+        buyRetail(date, 900);
       }
       if (y === 2024 && m === 6) {
-        const proceeds = sellNikeAtLoss(nextWeekday(day(11)), 'Sell NKE at a loss');
-        if (proceeds) buyNike(nextWeekday(day(25)), round(proceeds, 2), 'Buy NKE back too soon');
+        const proceeds = sellRetailAtLoss(nextWeekday(day(11)), 'Sell RETAIL at a loss');
+        if (proceeds) buyRetail(nextWeekday(day(25)), round(proceeds, 2), 'Buy RETAIL back too soon');
       }
       if (m === 11) {
-        const date = nextWeekday(day(12)), quantity = round(held(date, 'brokerage', 'NVDA') / 4, 3);
+        const date = nextWeekday(day(12)), quantity = round(held(date, 'brokerage', 'CHIPS') / 4, 3);
         if (date <= end && quantity > 0) {
-          sell(date, 'brokerage', 'NVDA', quantity, 'Trim NVDA');
-          buy(date, 'brokerage', 'VOO', worth('NVDA', quantity, date), 'Diversify into VOO');
+          sell(date, 'brokerage', 'CHIPS', quantity, 'Trim CHIPS');
+          buy(date, 'brokerage', 'US500', worth('CHIPS', quantity, date), 'Diversify into US500');
         }
       }
       if (m === 12) {
-        const date = nextWeekday(day(10)), proceeds = sellNikeAtLoss(date, 'Tax-loss selling');
-        if (proceeds) buy(date, 'brokerage', 'XIC', proceeds, 'Stay invested through XIC');
+        const date = nextWeekday(day(10)), proceeds = sellRetailAtLoss(date, 'Tax-loss selling');
+        if (proceeds) buy(date, 'brokerage', 'CANADA', proceeds, 'Stay invested through CANADA');
       }
 
       // Dividends go to whoever held the shares the day before the ex-dividend date.

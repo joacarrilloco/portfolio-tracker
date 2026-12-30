@@ -7,8 +7,8 @@ import type { Snapshot } from './demo/snapshot.ts';
 /** Visitor edits, kept apart from the demo data so new demo days still show up. */
 interface Edits { transactions: Record<string, Transaction | null> }
 
-const EDITS_KEY = 'portfolio-tracker.edits.v2';
-const PREFS_KEY = 'portfolio-tracker.prefs.v2';
+const EDITS_KEY = 'portfolio-tracker.edits.v3';
+const PREFS_KEY = 'portfolio-tracker.prefs.v3';
 
 function load<T extends object>(key: string, fallback: T): T {
   try {
@@ -23,6 +23,7 @@ function save(key: string, value: unknown): void {
 export class Store {
   readonly prices: PriceBook;
   readonly today: string;
+  readonly liveRates: boolean;
   portfolio: Portfolio;
   prefs: { currency: Currency; scope: Scope; benchmark: string };
   private readonly base: Portfolio;
@@ -33,9 +34,10 @@ export class Store {
   constructor(snapshot: Snapshot) {
     this.base = snapshot.portfolio;
     this.today = snapshot.generatedOn;
+    this.liveRates = snapshot.market.liveRates;
     this.prices = new PriceBook(snapshot.market, snapshot.portfolio.assets);
     this.edits = load<Edits>(EDITS_KEY, { transactions: {} });
-    this.prefs = load(PREFS_KEY, { currency: 'CAD', scope: 'all', benchmark: 'VOO' });
+    this.prefs = load(PREFS_KEY, { currency: 'CAD', scope: 'all', benchmark: 'US500' });
     this.portfolio = this.merge();
   }
 

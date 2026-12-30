@@ -34,14 +34,14 @@ function render(store: Store): void {
     h('header', null, h('h1', null, 'Portfolio tracker'),
       store.edited && h('button', { type: 'button', onClick: () => { if (confirm('Discard your changes and go back to the original demo data?')) store.reset(); } }, 'Reset demo'),
       h('button', { type: 'button', onClick: toggleTheme }, 'Light / dark')),
-    h('p', { class: 'demo-note' }, h('strong', null, 'This is a demo. '), 'The investor and transactions are invented; the market prices are real. ',
+    h('p', { class: 'demo-note' }, h('strong', null, 'This is a demo. '), 'The investor is invented and market prices are simulated. ',
       'Try editing a transaction: changes stay in your browser. Not financial advice.'),
     h('nav', { 'aria-label': 'Sections' }, Object.entries(VIEWS).map(([id, v]) => h('a', { href: `#${id}`, 'aria-current': id === tab && 'page' }, v.name))),
     filters.length ? h('div', { class: 'controls' },
       filters.includes('scope') && select('Accounts', SCOPES, prefs.scope, scope => store.setPrefs({ scope })),
       filters.includes('currency') && select<Currency>('Currency', [['CAD', 'CAD'], ['USD', 'USD']], prefs.currency, currency => store.setPrefs({ currency }))) : '',
     h('main', null, view(store)),
-    h('footer', { class: 'note' }, 'Prices: Yahoo Finance, may be delayed. Exchange and interest rates: Bank of Canada.'));
+    h('footer', { class: 'note' }, store.liveRates ? 'Prices are simulated. Exchange and interest rates are real, from the Bank of Canada.' : 'Prices are simulated. The Bank of Canada could not be reached, so exchange and interest rates are placeholders.'));
 }
 
 async function start(): Promise<void> {

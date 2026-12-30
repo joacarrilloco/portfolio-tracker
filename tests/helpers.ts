@@ -18,7 +18,7 @@ export function market(days: number, closes: Record<string, (i: number) => numbe
   const series = (f: (i: number) => number) => Array.from({ length: days }, (_, i) => f(i));
   return {
     start: '2025-01-01', days,
-    dividends: {},
+    dividends: {}, liveRates: false,
     closes: { ABC: series(closes.ABC ?? (() => 10)), XYZ: series(closes.XYZ ?? (() => 100)) },
     usdcad: series(usdcad), policyRate: series(() => 0),
   };

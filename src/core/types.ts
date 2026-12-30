@@ -62,6 +62,8 @@ export interface MarketData {
   usdcad: number[];
   /** Bank of Canada policy rate, % per year. */
   policyRate: number[];
+  /** False when the Bank of Canada was unreachable and placeholder rates are used. */
+  liveRates: boolean;
 }
 
 /** Which accounts a view looks at. */

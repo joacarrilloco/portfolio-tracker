@@ -6,7 +6,7 @@ import { lineChart } from '../charts.ts';
 import { card, h, select, table, tile } from '../dom.ts';
 import { change, decimal, longDate, money, percent } from '../format.ts';
 
-const BENCHMARKS = ['VOO', 'QQQ', 'XIC', 'XEF'];
+const BENCHMARKS = ['US500', 'NAS100', 'CANADA', 'WORLD'];
 let period = 'all';
 
 const metric = (meaning: string, detail: string) => h('span', null, meaning, h('span', { class: 'detail' }, detail));
