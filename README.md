@@ -27,7 +27,7 @@ A multi-currency portfolio tracker that answers three questions: what do I own, 
 
 The tax logic is simplified. Nothing here is tax or investment advice.
 
-## How it fits together
+## How it fits together (demo)
 
 ```mermaid
 flowchart LR
@@ -43,13 +43,3 @@ flowchart LR
 | `src/ui` | Views and SVG charts |
 | `api` | The single read-only endpoint |
 | `infra` | Azure resources, in Bicep |
-
-## Decisions worth explaining
-
-- **No database.** Prices come from a seeded simulator that depends only on the date, and the invented investor follows fixed rules. History never changes, the demo is always up to date, and there is nothing to store or leak.
-- **No write endpoint.** Anyone can edit, and nobody can affect another visitor or run up a bill.
-- **Simulated prices, clearly labelled.** Market data licences rarely allow public redistribution, so the demo does not use real quotes.
-- **The Bank of Canada is asked once an hour, however many visitors arrive.** Simultaneous requests share one refresh. During an outage the last good rates are used.
-- **Fair benchmarks.** The portfolio's dividends count as return, so the benchmark's are reinvested too.
-- **No UI framework or chart library.** The whole app is about 13 KB of compressed JavaScript.
-- **Transactions are the only source of truth.** Balances, costs and gains are always derived, so they cannot drift apart.
