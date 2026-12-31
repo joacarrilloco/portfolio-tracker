@@ -1,10 +1,12 @@
 # Portfolio tracker
 
-A multi-currency portfolio tracker that answers three questions: what do I own, how well is it really doing, and what will I owe in tax? It is built for Azure Static Web Apps.
+**[Open the live demo](https://ashy-ocean-06948020f.8.azurestaticapps.net)**
+
+A multi-currency portfolio tracker that answers three questions: what do I own, how well is it really doing, and what will I owe in tax? It runs on Azure Static Web Apps.
 
 **This is the public demo of an app I use privately.** The investor is invented and market prices are simulated; exchange and interest rates are real, from the [Bank of Canada](https://www.bankofcanada.ca/valet/docs).
 
-![Portfolio view](docs/screenshot.png)
+[![Portfolio view](docs/screenshot.png)](https://ashy-ocean-06948020f.8.azurestaticapps.net)
 
 ## Demo and private version
 
